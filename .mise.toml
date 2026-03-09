@@ -1,0 +1,76 @@
+[tools]
+rust = { version = "1.65.0", profile = "default" }
+
+[env]
+CARGO_TERM_COLOR = "always"
+KURT_SAMPLE_PORT = "3000"
+
+[vars]
+server_manifest = "example/server/Cargo.toml"
+
+[tasks.browser]
+description = "Launch the Kurt browser"
+run = "cargo run"
+
+[tasks.build]
+description = "Build the browser and sample server"
+run = [
+  "cargo build",
+  "cargo build --manifest-path {{vars.server_manifest}}",
+]
+
+[tasks.check]
+description = "Run cargo check for the browser and sample server"
+run = [
+  "cargo check --all-targets",
+  "cargo check --manifest-path {{vars.server_manifest}} --all-targets",
+]
+
+[tasks.ci]
+description = "Run the CI task set"
+depends = ["fmt-check", "lint", "check", "test"]
+
+[tasks.dev]
+description = "Start the sample server and launch the browser"
+run = "bash ./scripts/dev.sh"
+
+[tasks.fmt]
+description = "Format Rust sources"
+run = [
+  "cargo fmt --all",
+  "cargo fmt --manifest-path {{vars.server_manifest}} --all",
+]
+
+[tasks.fmt-check]
+description = "Check Rust formatting"
+run = [
+  "cargo fmt --all --check",
+  "cargo fmt --manifest-path {{vars.server_manifest}} --all --check",
+]
+
+[tasks.install]
+description = "Build a release binary and install it into /usr/local/bin"
+run = "bash ./scripts/install.sh"
+
+[tasks.lint]
+description = "Run clippy for the browser and sample server"
+run = [
+  "cargo clippy --all-targets --all-features",
+  "cargo clippy --manifest-path {{vars.server_manifest}} --all-targets --all-features",
+]
+
+[tasks.server]
+description = "Run the sample server in the foreground"
+dir = "example/server"
+run = "cargo run"
+
+[tasks.stop]
+description = "Stop a background sample server started by the dev task"
+run = "bash ./scripts/stop-sample-server.sh"
+
+[tasks.test]
+description = "Run tests for the browser and sample server"
+run = [
+  "cargo test",
+  "cargo test --manifest-path {{vars.server_manifest}}",
+]

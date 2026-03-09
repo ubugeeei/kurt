@@ -22,8 +22,9 @@ pub enum HTMLParseError {
 }
 
 pub fn parse_html(html_string: &str) -> Result<Document, HTMLParseError> {
+    let normalized_html = preprocess_html(html_string);
     let _nodes = nodes()
-        .parse(html_string)
+        .parse(normalized_html.as_str())
         .map(|(nodes, _)| nodes)
         .map_err(HTMLParseError::InvalidResourceError);
 
@@ -34,12 +35,6 @@ pub fn parse_html(html_string: &str) -> Result<Document, HTMLParseError> {
             } else {
                 Element::new("html".to_string(), AttrMap::new(), nodes)
             };
-            // TODO: set url
-            // Ok(Document::new(
-            //     response.url.to_string(),
-            //     response.url.to_string(),
-            //     document_element,
-            // ))
             Ok(Document::new(
                 "".to_string(),
                 "".to_string(),
@@ -72,9 +67,45 @@ where
     Input: Stream<Token = char>,
     Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
 {
+    choice((attempt(void_element()), normal_element()))
+}
+
+fn void_element<Input>() -> impl Parser<Input, Output = Box<Node>>
+where
+    Input: Stream<Token = char>,
+    Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
+{
+    open_tag().and_then(|(open_tag_name, attributes, self_closing)| {
+        if self_closing || is_void_element(&open_tag_name) {
+            Ok(Element::new(open_tag_name, attributes, vec![]))
+        } else {
+            Err(<Input::Error as combine::error::ParseError<
+                char,
+                Input::Range,
+                Input::Position,
+            >>::StreamError::message_static_message(
+                "not a void element"
+            ))
+        }
+    })
+}
+
+fn normal_element<Input>() -> impl Parser<Input, Output = Box<Node>>
+where
+    Input: Stream<Token = char>,
+    Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
+{
     (open_tag(), nodes(), close_tag()).and_then(
-        |((open_tag_name, attributes), children, close_tag_name)| {
-            if open_tag_name == close_tag_name {
+        |((open_tag_name, attributes, self_closing), children, close_tag_name)| {
+            if self_closing || is_void_element(&open_tag_name) {
+                Err(<Input::Error as combine::error::ParseError<
+                    char,
+                    Input::Range,
+                    Input::Position,
+                >>::StreamError::message_static_message(
+                    "void element does not need a close tag",
+                ))
+            } else if open_tag_name == close_tag_name {
                 Ok(Element::new(open_tag_name, attributes, children))
             } else {
                 Err(<Input::Error as combine::error::ParseError<
@@ -87,6 +118,57 @@ where
             }
         },
     )
+}
+
+fn is_void_element(tag_name: &str) -> bool {
+    matches!(
+        tag_name,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+    )
+}
+
+fn preprocess_html(html: &str) -> String {
+    let mut normalized = String::with_capacity(html.len());
+    let mut index = 0;
+
+    while index < html.len() {
+        let remaining = &html[index..];
+        if remaining.starts_with("<!--") {
+            if let Some(end) = remaining.find("-->") {
+                index += end + 3;
+            } else {
+                break;
+            }
+            continue;
+        }
+        if remaining.starts_with("<!") {
+            if let Some(end) = remaining.find('>') {
+                index += end + 1;
+            } else {
+                break;
+            }
+            continue;
+        }
+
+        let ch = remaining.chars().next().unwrap();
+        normalized.push(ch);
+        index += ch.len_utf8();
+    }
+
+    normalized
 }
 
 parser! {
@@ -120,6 +202,21 @@ mod tests {
             ))
         );
 
+        assert_eq!(
+            element().easy_parse("<img src=\"sample.png\">"),
+            Ok((
+                Element::new(
+                    "img".to_string(),
+                    [("src".to_string(), "sample.png".to_string())]
+                        .iter()
+                        .cloned()
+                        .collect(),
+                    vec![]
+                ),
+                ""
+            ))
+        );
+
         assert!(element().easy_parse("<p>Hello World</div>").is_err());
     }
 
@@ -137,5 +234,13 @@ mod tests {
                 Ok((Text::new("Hello World".to_string()), "<"))
             );
         }
+    }
+
+    #[test]
+    fn test_preprocess_html() {
+        let normalized = preprocess_html(
+            "<!DOCTYPE html><!-- comment --><html><body><p>Hello</p></body></html>",
+        );
+        assert_eq!(normalized, "<html><body><p>Hello</p></body></html>");
     }
 }

@@ -1,0 +1,83 @@
+<html>
+  <head>
+    <link rel="stylesheet" href="/rich.css">
+  </head>
+  <body>
+    <div class="hero">
+      <div class="pill">page: /rich</div>
+      <h1>Kurt Rich Rendering Demo</h1>
+      <p id="summary">
+        External CSS, images, links, lists, buttons, inputs and textarea are rendered together.
+      </p>
+    </div>
+
+    <img
+      src="https://picsum.photos/640/320"
+      alt="Remote sample image"
+      style="width: 640px; height: 320px; border-radius: 18px;"
+    >
+
+    <div class="panel">
+      <h2>Interactive-ish Elements</h2>
+      <a href="https://example.com">Open example.com</a>
+      <input type="text" value="Static input preview">
+      <input type="password" value="secret">
+      <input type="checkbox" checked value="Remember me">
+      <select>
+        <option>Tokyo</option>
+        <option selected>Kyoto</option>
+        <option>Osaka</option>
+      </select>
+      <button>Primary action</button>
+      <textarea>Textarea content rendered through GTK.</textarea>
+    </div>
+
+    <div class="panel">
+      <h2>Lists</h2>
+      <ul>
+        <li>unordered list item</li>
+        <li>another item with <strong>inline text</strong></li>
+      </ul>
+      <ol>
+        <li>ordered list item</li>
+        <li>second ordered item</li>
+      </ol>
+    </div>
+
+    <hr>
+
+    <blockquote class="quote">
+      "Render more diverse HTML/CSS" now covers a much wider subset than the original toy view.
+    </blockquote>
+
+    <div class="panel">
+      <h2>Table</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>External CSS</td>
+            <td>enabled</td>
+          </tr>
+          <tr>
+            <td>Descendant selectors</td>
+            <td>enabled</td>
+          </tr>
+          <tr>
+            <td>Table/select widgets</td>
+            <td>enabled</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre>code block
+with preserved
+whitespace</pre>
+  </body>
+</html>

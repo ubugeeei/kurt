@@ -3,23 +3,24 @@ use crate::render::dom::element::AttrMap;
 use combine::{
     between,
     error::ParseError,
-    many, many1,
-    parser::char::{char, letter, newline, space},
-    Parser, Stream,
+    many, many1, optional,
+    parser::char::{char, newline, space},
+    satisfy, Parser, Stream,
 };
 
-pub fn open_tag<Input>() -> impl Parser<Input, Output = (String, AttrMap)>
+pub fn open_tag<Input>() -> impl Parser<Input, Output = (String, AttrMap, bool)>
 where
     Input: Stream<Token = char>,
     Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
 {
-    let open_tag_name = many1::<String, _, _>(letter());
+    let open_tag_name = many1::<String, _, _>(satisfy(is_tag_name_char));
     let open_tag_content = (
         open_tag_name,
         many::<String, _, _>(space().or(newline())),
-        attributes(),
+        attributes().skip(many::<String, _, _>(space().or(newline()))),
+        optional(char('/').skip(many::<String, _, _>(space().or(newline())))),
     )
-        .map(|v: (String, _, AttrMap)| (v.0, v.2));
+        .map(|v: (String, _, AttrMap, Option<char>)| (v.0, v.2, v.3.is_some()));
     between(char('<'), char('>'), open_tag_content)
 }
 
@@ -28,9 +29,19 @@ where
     Input: Stream<Token = char>,
     Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
 {
-    let close_tag_name = many1::<String, _, _>(letter());
-    let close_tag_content = (char('/'), close_tag_name).map(|v| v.1);
+    let close_tag_name = many1::<String, _, _>(satisfy(is_tag_name_char));
+    let close_tag_content = (
+        char('/'),
+        many::<String, _, _>(space().or(newline())),
+        close_tag_name,
+        many::<String, _, _>(space().or(newline())),
+    )
+        .map(|v| v.2);
     between(char('<'), char('>'), close_tag_content)
+}
+
+fn is_tag_name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':')
 }
 
 #[cfg(test)]
@@ -44,7 +55,7 @@ mod tests {
         {
             assert_eq!(
                 open_tag().easy_parse("<p>aaaa"),
-                Ok((("p".to_string(), AttrMap::new()), "aaaa"))
+                Ok((("p".to_string(), AttrMap::new(), false), "aaaa"))
             );
         }
         {
@@ -52,7 +63,7 @@ mod tests {
             attributes.insert("id".to_string(), "test".to_string());
             assert_eq!(
                 open_tag().easy_parse("<p id=\"test\">"),
-                Ok((("p".to_string(), attributes), ""))
+                Ok((("p".to_string(), attributes, false), ""))
             )
         }
 
@@ -61,11 +72,18 @@ mod tests {
             let mut attributes = AttrMap::new();
             attributes.insert("id".to_string(), "test".to_string());
             attributes.insert("class".to_string(), "sample".to_string());
-            assert_eq!(result, Ok((("p".to_string(), attributes), "")));
+            assert_eq!(result, Ok((("p".to_string(), attributes, false), "")));
         }
 
         {
-            assert!(open_tag().easy_parse("<p id>").is_err());
+            let result = open_tag().easy_parse("<meta charset=\"utf-8\" />");
+            let mut attributes = AttrMap::new();
+            attributes.insert("charset".to_string(), "utf-8".to_string());
+            assert_eq!(result, Ok((("meta".to_string(), attributes, true), "")));
+        }
+
+        {
+            assert!(open_tag().easy_parse("<p id=>").is_err());
         }
     }
 

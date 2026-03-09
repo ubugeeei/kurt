@@ -12,34 +12,45 @@ HTML parser, CSS parser, layout engine, renderer.
 
 ## Usage
 
-1. install deps
+1. install system deps
 
-   - rust, cargo
    - gtk4
    - gnome-icon-theme
 
-2. edit your html, css (./example)
+2. install toolchains with `mise`
 
-3. buld and run
-   launch browser and sample server (localhost:3000)
    ```sh
-   $ make sample
+   mise install
    ```
 
-4. access server  
-   able to:
-      - localhost:3000
-      - localhost:3000/scroll
-      - localhost:3000/js  
-   
+3. edit your html, css (`./example`)
+
+4. start the browser and sample server (`localhost:3000`)
+   ```sh
+   mise run dev
+   ```
+
+5. access the sample pages
+   - `http://localhost:3000`
+   - `http://localhost:3000/scroll`
+   - `http://localhost:3000/js`
+   - `http://localhost:3000/rich`
+
+6. run individual tasks when needed
+   ```sh
+   mise run browser
+   mise run server
+   mise run fmt
+   mise run lint
+   mise run check
+   mise run test
+   ```
+
 https://user-images.githubusercontent.com/71201308/192105049-58ac6b20-a343-44fb-9f70-1535bf554fb3.mov
 
-
-
-5. exit
+7. stop a background sample server left behind by a crashed `dev` session
    ```sh
-   $ make exit
+   mise run stop
    ```
 
 ---
-

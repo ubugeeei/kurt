@@ -1,0 +1,61 @@
+body {
+  margin: 24px;
+  background-color: #f3efe7;
+  color: #1e1e1e;
+}
+
+.hero {
+  margin-bottom: 24px;
+  padding: 24px;
+  background-color: #fff8ef;
+  border-radius: 24px;
+}
+
+.pill {
+  display: inline;
+  padding: 6px 12px;
+  background-color: #1e1e1e;
+  color: #ffffff;
+  border-radius: 999px;
+}
+
+#summary {
+  font-size: 1.1rem;
+  color: #5e4633;
+}
+
+.panel {
+  margin-top: 20px;
+  padding: 18px;
+  background-color: #ffffff;
+  border-radius: 18px;
+}
+
+a {
+  color: #0f62fe;
+}
+
+input,
+textarea,
+button {
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+button {
+  padding: 10px 14px;
+  background-color: #e36f3d;
+  color: #ffffff;
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+}
+
+.quote {
+  margin-top: 20px;
+  padding: 16px;
+  background-color: #fffaf4;
+  border-radius: 16px;
+}

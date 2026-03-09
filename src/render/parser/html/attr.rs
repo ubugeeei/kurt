@@ -1,10 +1,10 @@
 use crate::render::dom::element::AttrMap;
 use combine::{
-    between,
+    attempt, between,
     error::ParseError,
-    many, many1,
-    parser::char::{char, letter, newline, space},
-    satisfy, sep_by, Parser, Stream,
+    many, many1, optional,
+    parser::char::{char, newline, space},
+    satisfy, Parser, Stream,
 };
 
 /// `attributes` consumes `name1="value1" name2="value2" ... name="value"`
@@ -13,34 +13,69 @@ where
     Input: Stream<Token = char>,
     Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
 {
-    sep_by::<Vec<(String, String)>, _, _, _>(
-        attribute(),
-        many::<String, _, _>(space().or(newline())),
-    )
+    many(attempt(
+        attribute().skip(many::<String, _, _>(space().or(newline()))),
+    ))
     .map(|attrs: Vec<(String, String)>| {
         let m: AttrMap = attrs.into_iter().collect();
         m
     })
 }
 
-/// `attribute` consumes `name="value"`.
+/// `attribute` consumes `name="value"` and boolean attributes like `disabled`.
 fn attribute<Input>() -> impl Parser<Input, Output = (String, String)>
 where
     Input: Stream<Token = char>,
     Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
 {
-    let attribute_name = many::<String, _, _>(letter());
-    let attribute_inner_value =
-        many1::<String, _, _>(satisfy(|c: char| c != '"')).map(|x| x.replace("&quot;", "\""));
-    let attribute_value = between(char('"'), char('"'), attribute_inner_value);
     (
-        attribute_name,
-        many::<String, _, _>(space().or(newline())),
-        char('='),
-        many::<String, _, _>(space().or(newline())),
-        attribute_value,
+        attribute_name(),
+        optional((
+            many::<String, _, _>(space().or(newline())),
+            char('='),
+            many::<String, _, _>(space().or(newline())),
+            attribute_value(),
+        )),
     )
-        .map(|v| (v.0, v.4))
+        .map(|(name, value)| match value {
+            Some((_, _, _, value)) => (name, value),
+            None => (name, String::new()),
+        })
+}
+
+fn attribute_name<Input>() -> impl Parser<Input, Output = String>
+where
+    Input: Stream<Token = char>,
+    Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
+{
+    many1::<String, _, _>(satisfy(is_attribute_name_char))
+}
+
+fn attribute_value<Input>() -> impl Parser<Input, Output = String>
+where
+    Input: Stream<Token = char>,
+    Input::Error: ParseError<Input::Token, Input::Range, Input::Position>,
+{
+    let double_quoted = between(
+        char('"'),
+        char('"'),
+        many::<String, _, _>(satisfy(|c: char| c != '"')),
+    );
+    let single_quoted = between(
+        char('\''),
+        char('\''),
+        many::<String, _, _>(satisfy(|c: char| c != '\'')),
+    );
+    let unquoted = many1::<String, _, _>(satisfy(|c: char| {
+        !c.is_whitespace() && c != '>' && c != '/'
+    }));
+
+    combine::choice((double_quoted, single_quoted, unquoted))
+        .map(|value| value.replace("&quot;", "\"").replace("&apos;", "'"))
+}
+
+fn is_attribute_name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':')
 }
 
 #[cfg(test)]
@@ -64,7 +99,17 @@ mod tests {
         assert_eq!(
             attribute().easy_parse("test = \"&quot;&quot;\""),
             Ok((("test".to_string(), "\"\"".to_string()), ""))
-        )
+        );
+
+        assert_eq!(
+            attribute().easy_parse("data-id='foobar'"),
+            Ok((("data-id".to_string(), "foobar".to_string()), ""))
+        );
+
+        assert_eq!(
+            attribute().easy_parse("disabled"),
+            Ok((("disabled".to_string(), "".to_string()), ""))
+        );
     }
 
     #[test]

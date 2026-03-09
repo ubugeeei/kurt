@@ -32,7 +32,9 @@ where
 
 mod tests {
     #[allow(unused_imports)]
-    use crate::render::cssom::{AttributeSelectorOp, CSSValue, Declaration, SimpleSelector};
+    use crate::render::cssom::{
+        AttributeSelectorOp, CSSValue, Declaration, Selector, SimpleSelector,
+    };
 
     #[allow(unused_imports)]
     use super::*;
@@ -40,15 +42,19 @@ mod tests {
     #[test]
     fn test_rule() {
         assert_eq!(
-            rule().parse("test [foo=bar] {}"),
+            rule().parse("test[foo=bar] {}"),
             Ok((
                 Rule {
-                    selectors: vec![SimpleSelector::AttributeSelector {
-                        tag_name: "test".to_string(),
-                        attribute: "foo".to_string(),
-                        op: AttributeSelectorOp::Eq,
-                        value: "bar".to_string()
-                    }],
+                    selectors: vec![Selector::new(vec![
+                        SimpleSelector::TypeSelector {
+                            tag_name: "test".to_string(),
+                        },
+                        SimpleSelector::AttributeSelector {
+                            attribute: "foo".to_string(),
+                            op: Some(AttributeSelectorOp::Eq),
+                            value: Some("bar".to_string())
+                        }
+                    ])],
                     declarations: vec![]
                 },
                 ""
@@ -56,22 +62,30 @@ mod tests {
         );
 
         assert_eq!(
-            rule().parse("test [foo=bar], testtest[piyo~=guoo] {}"),
+            rule().parse("test[foo=bar], testtest[piyo~=guoo] {}"),
             Ok((
                 Rule {
                     selectors: vec![
-                        SimpleSelector::AttributeSelector {
-                            tag_name: "test".to_string(),
-                            attribute: "foo".to_string(),
-                            op: AttributeSelectorOp::Eq,
-                            value: "bar".to_string()
-                        },
-                        SimpleSelector::AttributeSelector {
-                            tag_name: "testtest".to_string(),
-                            attribute: "piyo".to_string(),
-                            op: AttributeSelectorOp::Contain,
-                            value: "guoo".to_string()
-                        }
+                        Selector::new(vec![
+                            SimpleSelector::TypeSelector {
+                                tag_name: "test".to_string(),
+                            },
+                            SimpleSelector::AttributeSelector {
+                                attribute: "foo".to_string(),
+                                op: Some(AttributeSelectorOp::Eq),
+                                value: Some("bar".to_string())
+                            }
+                        ]),
+                        Selector::new(vec![
+                            SimpleSelector::TypeSelector {
+                                tag_name: "testtest".to_string(),
+                            },
+                            SimpleSelector::AttributeSelector {
+                                attribute: "piyo".to_string(),
+                                op: Some(AttributeSelectorOp::Contain),
+                                value: Some("guoo".to_string())
+                            }
+                        ])
                     ],
                     declarations: vec![]
                 },
@@ -80,15 +94,19 @@ mod tests {
         );
 
         assert_eq!(
-            rule().parse("test [foo=bar] { aa: bb; cc: dd; }"),
+            rule().parse("test[foo=bar] { aa: bb; cc: dd; }"),
             Ok((
                 Rule {
-                    selectors: vec![SimpleSelector::AttributeSelector {
-                        tag_name: "test".to_string(),
-                        attribute: "foo".to_string(),
-                        op: AttributeSelectorOp::Eq,
-                        value: "bar".to_string()
-                    }],
+                    selectors: vec![Selector::new(vec![
+                        SimpleSelector::TypeSelector {
+                            tag_name: "test".to_string(),
+                        },
+                        SimpleSelector::AttributeSelector {
+                            attribute: "foo".to_string(),
+                            op: Some(AttributeSelectorOp::Eq),
+                            value: Some("bar".to_string())
+                        }
+                    ])],
                     declarations: vec![
                         Declaration {
                             name: "aa".to_string(),

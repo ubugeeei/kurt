@@ -18,6 +18,18 @@ async fn js() -> impl Responder {
     html
 }
 
+#[get("/rich")]
+async fn rich() -> impl Responder {
+    let html = std::fs::read_to_string("static/rich.html").unwrap();
+    html
+}
+
+#[get("/rich.css")]
+async fn rich_css() -> impl Responder {
+    let css = std::fs::read_to_string("static/rich.css").unwrap();
+    css
+}
+
 #[actix_web::main] // or #[tokio::main]
 async fn main() -> std::io::Result<()> {
     HttpServer::new(|| {
@@ -26,7 +38,9 @@ async fn main() -> std::io::Result<()> {
             .service(index)
             .service(scroll)
             .service(js)
-        })
+            .service(rich)
+            .service(rich_css)
+    })
     .bind(("localhost", 3000))?
     .run()
     .await

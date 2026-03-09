@@ -1,48 +1,42 @@
 name: Rust
 
 on:
-  push:
-    branches: ["master"]
   pull_request:
     branches: ["master"]
+  push:
+    branches: ["master"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  build:
-    runs-on: macOS-latest
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: install_dependencies
+      - name: Install system dependencies
         run: |
-          brew install rustup
-          rustup-init -y --default-toolchain stable 
-          brew install gtk4
-          pkg-config --modversion gtk4
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev pkg-config
 
-      - name: Check Tools
-        run: rustup show
+      - uses: jdx/mise-action@v3
 
-      - name: Check Format
-        run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustup component add rustfmt --toolchain 1.65.0-x86_64-apple-darwin && cargo fmt --check
+      - name: Check format
+        run: mise run fmt-check
 
       - name: Lint
-        run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustup component add clippy --toolchain 1.65.0-x86_64-apple-darwin && cargo clippy --all-targets --all-features --
+        run: mise run lint
 
-      - name: Build
-        run: |
-          export LIBRARY_PATH="$LIBRARY_PATH:$(brew --prefix)/lib"
-          export PATH="$HOME/.cargo/bin:$PATH"
-          cargo build --release
+      - name: Check
+        run: mise run check
 
-      - name: Run tests
-        run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
-          cargo test
+      - name: Test
+        run: mise run test
