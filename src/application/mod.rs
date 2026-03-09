@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc};
 
 pub fn start() -> Result<(), Box<dyn std::error::Error>> {
     // painting
-    let app = Application::new(Some("Kurt.browser.App"), ApplicationFlags::HANDLES_OPEN);
+    let app = Application::new(Some("kurt.browser.app"), ApplicationFlags::HANDLES_OPEN);
     app.connect_startup(|_| load_app_style());
     app.connect_activate(build);
     app.run();
@@ -21,7 +21,7 @@ fn build(app: &gtk::Application) {
      */
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .title("Kurt Browser")
+        .title("kurt browser")
         .width_request(1400)
         .height_request(800)
         .build();
@@ -68,7 +68,7 @@ fn build(app: &gtk::Application) {
         .child(&document_container)
         .build();
     let default_title = gtk::Label::builder()
-        .label("Hello, Kurt Browser!")
+        .label("Hello, kurt browser!")
         .css_classes(vec!["default-title".to_string()])
         .build();
     let default_text = gtk::Label::builder()

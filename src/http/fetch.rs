@@ -112,7 +112,7 @@ fn normalize_resource_url(url: &str) -> Option<String> {
 
 fn http_client() -> Client {
     Client::builder()
-        .user_agent("KurtBrowser/0.1")
+        .user_agent("kurt/0.1")
         .build()
         .expect("failed to create http client")
 }

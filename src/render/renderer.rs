@@ -10,7 +10,8 @@ use crate::{
             node::{Node, NodeType},
         },
         layout::create_layout_document,
-        parser::{css::stylesheet::parse_css, html::parser::parse_html},
+        parser::css::stylesheet::parse_css,
+        parser::html_legacy::parser::parse_html,
         styled_node::create_styled_document,
     },
 };
@@ -21,7 +22,7 @@ pub fn render_by_url(url: &str, scrolled_window: &gtk::ScrolledWindow, _refresh_
 
     if url.is_empty() {
         let default_title = gtk::Label::builder()
-            .label("Hello, Kurt Browser!")
+            .label("Hello, kurt browser!")
             .css_classes(vec!["default-title".to_string()])
             .build();
         let default_text = gtk::Label::builder()

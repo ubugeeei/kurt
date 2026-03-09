@@ -1,4 +1,4 @@
-# Kurt Browser
+# kurt browser
 
 A toy web browser in Rust. (minimal childish implementation)  
 HTML parser, CSS parser, layout engine, renderer.
